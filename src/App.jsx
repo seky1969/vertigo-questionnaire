@@ -9,519 +9,249 @@ import {
 } from 'lucide-react';
 
 // ============================================================
-// 共通選択肢パーツ
+// 問診データ（第二報・改訂版：めまい問診_樹形図.md に準拠）
+//   karteLabel : 質問カルテ文言（ラベル）。空なら値だけを出力
+//   karte      : 回答カルテ文言。null＝カルテ非表示、未指定＝回答の文言をそのまま出力
+//   section    : 出力するセクション（選択肢側で上書き可）
+//   input:'int': 「###」に患者が整数を入力する選択肢
+//   urgent     : トリアージ緊急フラグ
 // ============================================================
-const HEADACHE_OPTIONS_6 = [
-  { value: 'いつもある頭痛に似ている', label: 'いつもある頭痛に似ている' },
-  { value: 'ズキズキする', label: 'ズキズキする' },
-  { value: '光がまぶしい', label: '光がまぶしい' },
-  { value: '音がつらい', label: '音がつらい' },
-  { value: '目の前がチカチカする', label: '目の前がチカチカする' },
-  { value: 'わからない', label: 'わからない' }
-];
+const SECTION_ORDER = ['主訴', '要確認', '現病歴', '随伴症状', '危険徴候', '既往'];
 
-const HEADACHE_OPTIONS_7 = [
-  { value: 'いつもある頭痛に似ている', label: 'いつもある頭痛に似ている' },
-  { value: 'ズキズキする', label: 'ズキズキする' },
-  { value: '光がまぶしい', label: '光がまぶしい' },
-  { value: '音がつらい', label: '音がつらい' },
-  { value: '吐き気がある', label: '吐き気がある' },
-  { value: '目の前がチカチカする', label: '目の前がチカチカする' },
-  { value: 'わからない', label: 'わからない' }
-];
+const opt = (label, karte, extra = {}) => ({ value: label, label, karte, ...extra });
+const YNU = (yes = 'あり', no = 'なし', unk = '不明') => [opt('はい', yes), opt('いいえ', no), opt('わからない', unk)];
 
-const MIGRAINE_HISTORY = {
-  question: 'これまでに片頭痛と言われたことがありますか？',
-  karteLabel: '片頭痛既往', type: 'single',
-  options: [
-    { value: 'ある', label: 'ある', karte: 'あり' },
-    { value: 'ない', label: 'ない', karte: 'なし' },
-    { value: 'わからない', label: 'わからない', karte: '不明' }
-  ]
-};
+const DURATION_5 = [opt('数秒〜数十秒'), opt('数分'), opt('数分〜数十分'), opt('数十分〜数時間')];
 
-const HEADACHE_FREQ = {
-  question: 'めまいの時に頭痛や光・音のつらさが出るのは、どのくらいの割合ですか？',
-  karteLabel: '', type: 'single',
-  options: [
-    { value: 'だいたいいつも(半分以上)', label: 'だいたいいつも(半分以上)', karte: 'めまいの時に頭痛や光・音のつらさがだいたい起こる。' },
-    { value: '時々(半分より少ない)', label: '時々(半分より少ない)', karte: 'めまいの時に頭痛や光・音のつらさはあまり起こらない。' },
-    { value: 'わからない', label: 'わからない', karte: 'めまいの時に頭痛や光・音のつらさが起こるかよく分からない。' }
-  ]
-};
+const ORTHO_SIT = { question: '座ったり横になったりすると、めまい・ふらつきは軽くなりますか？', karteLabel: '座位で軽快', type: 'single', section: '現病歴', icon: Footprints, options: YNU() };
+const ORTHO_SYM = { question: '立ち上がった時、めまいと一緒に次の症状はありますか？', karteLabel: '起立時随伴症状', type: 'multiple', section: '現病歴', icon: Heart,
+  options: [opt('動悸がする', '動悸'), opt('目の前が暗くなる', '眼前暗黒感'), opt('冷や汗が出る', '冷や汗'), opt('どれもない', null)] };
+const DRIVE = { question: '車の運転中や、動いている時はその揺れる感じが楽になりますか？', karteLabel: '運転中軽快', type: 'single', section: '現病歴', icon: Waves, options: YNU() };
 
-const EAR_SIDE = {
-  question: '耳の症状はどちらですか？', karteLabel: '', type: 'single',
-  options: [
-    { value: '右', label: '右', karte: '右の' },
-    { value: '左', label: '左', karte: '左の' },
-    { value: '両側', label: '両側', karte: '両側の' },
-    { value: '左右はわからない', label: '左右はわからない', karte: '左右は不明の' }
-  ]
-};
-
-const EAR_TYPE_3 = {
-  question: 'どの症状ですか？', karteLabel: '', type: 'multiple',
-  options: [
-    { value: '耳鳴り', label: '耳鳴り', karte: '耳鳴り、' },
-    { value: '耳がつまる感じ', label: '耳がつまる感じ', karte: '耳閉感、' },
-    { value: '聞こえにくい', label: '聞こえにくい', karte: '難聴、' }
-  ]
-};
-
-const EAR_TYPE_4 = {
-  question: 'どの症状ですか？', karteLabel: '', type: 'multiple',
-  options: [
-    { value: '耳鳴り', label: '耳鳴り', karte: '耳鳴り、' },
-    { value: '耳がつまる感じ', label: '耳がつまる感じ', karte: '耳閉感、' },
-    { value: '聞こえにくい', label: '聞こえにくい', karte: '難聴、' },
-    { value: '自分の声が大きく響く・心臓の音が聞こえる', label: '自分の声が大きく響く・心臓の音が聞こえる', karte: '自声強聴・心音聴取、' }
-  ]
-};
-
-const EAR_VARY = {
-  question: '耳の症状は、めまいの時にいっしょに出ますか？', karteLabel: '', type: 'single',
-  options: [
-    { value: 'いっしょに出る', label: 'いっしょに出る', karte: '耳の症状はめまい症状といっしょに出る' },
-    { value: 'いろいろ変わる', label: 'いろいろ変わる', karte: '耳の症状はめまい症状といっしょに出ることもあるし出ないこともある' },
-    { value: 'いつもある', label: 'いつもある', karte: '耳の症状はめまい症状と関係なくいつもある' },
-    { value: 'わからない', label: 'わからない', karte: '耳の症状はめまいといっしょに出るかわからない' }
-  ]
-};
-
-// ============================================================
-// 質問データ
-// ============================================================
 const QUESTIONS = {
-  Q1: { id: 'Q1', question: '今回、受診しようと思っためまいはいつ頃からありますか？', karteLabel: '発症時期', type: 'single', icon: Clock,
+  // ---- 経過を事実で導く ----
+  Q1: { no: 'Q1', question: 'めまいはいつからありますか？', karteLabel: '発症', type: 'single', section: '現病歴', icon: Clock,
     options: [
-      { value: '今日から', label: '今日から', karte: '今日めまいが起こって、' },
-      { value: '2〜3日前から', label: '2〜3日前から', karte: '2〜3日前からめまいが起こっており、' },
-      { value: '4日以上前から', label: '4日以上前から', karte: '4日以上前からめまいが起こっており、' },
-      { value: '1か月以上前から', label: '1か月以上前から', karte: '1か月以上前からめまいが起こっており、' },
-      { value: 'はっきりしない', label: 'はっきりしない', karte: 'いつ頃から目まいが起こっているかはっきりしない。' }
+      opt('今日', '本日から'),
+      opt('昨日', '昨日から'),
+      opt('###日前', '###日前から', { input: 'int' }),
+      opt('###週間前', '###週間前から', { input: 'int' }),
+      opt('###ヶ月前', '###ヶ月前から', { input: 'int' }),
+      opt('###年前', '###年前から', { input: 'int' }),
+      opt('はっきりしない', '時期不明')
     ]},
-  Q2: { id: 'Q2', question: '今、そのめまいはどうなっていますか？', karteLabel: '', type: 'single', icon: Activity,
+  Q2: { no: 'Q2', question: '横になって目を閉じ、じっと動かずにいると、めまいは完全に治まりますか？（ほぼゼロになりますか）', karteLabel: '安静時の経過', type: 'single', section: '現病歴', icon: Compass, isBranch: true,
     options: [
-      { value: '今も続いている', label: '今も続いている', karte: '今も続いている。' },
-      { value: '今は落ち着いている', label: '今は落ち着いている', karte: '今は落ち着いている。' },
-      { value: '出たりおさまったりしている', label: '出たりおさまったりしている', karte: '出たりおさまったりしている。' },
-      { value: 'わからない', label: 'わからない', karte: '今めまいがあるかどうかよく分からない。' }
+      { value: 'B', label: '動いた時だけ出る／じっとすれば治まる', karte: 'めまいはじっとすれば治まる' },
+      { value: 'cont', label: 'じっとしていても続く（吐き気も）', karte: 'めまいはじっとしていても続く' },
+      { value: 'C', label: 'おさまっても毎日フワフワが残る', karte: 'めまいはじっとするとおさまるが、毎日フワフワが残る' },
+      { value: 'D', label: 'わからない', karte: 'じっとしていてめまいが治まるかわからない' }
     ]},
-  Q3: { id: 'Q3', question: '以前にも似ためまいはありましたか？', karteLabel: 'めまいの再発歴', type: 'single', icon: RefreshCw,
+  Q2_1: { no: 'Q2-1', question: 'そのめまいは3か月近く、ほぼ毎日ですか？', karteLabel: '経過', type: 'single', section: '現病歴', icon: Clock, isBranch: true,
     options: [
-      { value: '初めて', label: '初めて', karte: '今回のめまいは初めて起こった。' },
-      { value: '前にもあった', label: '前にもあった', karte: '以前にも同じようなめまいがあった。' },
-      { value: 'わからない', label: 'わからない', karte: '以前にも同じようなめまいがあったかどうかよく分からない。' }
-    ]},
-  Q4: { id: 'Q4', question: '今回のめまいは、どれに近いですか？', karteLabel: 'めまいの経過', type: 'single', icon: Compass, isBranch: true,
-    options: [
-      { value: 'A', label: '急にめまいが出て、しばらく続いた', sublabel: '(数分から数日続いたが繰り返してはいない)', karte: '急に強いめまいが出て、しばらく続いた。' },
-      { value: 'B', label: 'めまいを何回もくり返す', sublabel: '(同じようなめまいが複数回おこっている)', karte: 'めまいを何回もくり返した。' },
-      { value: 'C', label: 'ふらつきが毎日のように続いている', sublabel: '(ふらふら感が数日から数ヶ月以上続いている)', karte: 'ふらつきが毎日のように続いている。' },
-      { value: 'D', label: 'よくわからない', karte: 'めまいの経過はよく分からない。' }
+      { value: 'A', label: 'いいえ（最近始まった）', karte: '急性持続' },
+      { value: 'C', label: 'はい', karte: '慢性持続' },
+      { value: 'D', label: 'わからない', karte: '経過不明' }
     ]},
 
-  // 分岐A
-  A1: { id: 'A1', question: 'じっとしていてもめまいがありますか？', karteLabel: '', type: 'single', icon: Activity,
-    options: [
-      { value: 'はい', label: 'はい', karte: 'じっとしていてもめまいが続いた。' },
-      { value: 'いいえ', label: 'いいえ', karte: '頭を動かした時だけめまいがした。' },
-      { value: '両方の場合がある', label: '両方の場合がある', karte: 'じっとしていてもめまいが続くことも頭を動かした時だけのこともあった。' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいがいつ出るかわからない。' }
-    ]},
-  A2: { id: 'A2', question: 'めまいはどれくらいで楽になることが多いですか？', karteLabel: '持続時間', type: 'single', icon: Clock,
-    options: [
-      { value: '数分程度', label: '数分程度' },
-      { value: '数分〜数時間程度', label: '数分〜数時間程度' },
-      { value: '半日以上続く', label: '半日以上続く' },
-      { value: '半日以上続いて、今もまだ続いている', label: '半日以上続いて、今もまだ続いている' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  A3: { id: 'A3', question: 'めまいの時に耳の症状はありますか？', karteLabel: '発作時耳症状', type: 'single', icon: Ear,
-    options: [
-      { value: '耳鳴り・耳がつまる感じ・聞こえにくい', label: '耳鳴り・耳がつまる感じ・聞こえにくい' },
-      { value: '耳が痛い', label: '耳が痛い' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  A3_ear_side: { id: 'A3_ear_side', icon: Ear, ...EAR_SIDE },
-  A3_ear_type: { id: 'A3_ear_type', icon: Ear, ...EAR_TYPE_3 },
-  A3_ear_vary: { id: 'A3_ear_vary', icon: Ear, ...EAR_VARY },
-  A4: { id: 'A4', question: 'めまいの時に吐き気や嘔吐はありますか？', karteLabel: '', type: 'multiple', icon: AlertCircle,
-    options: [
-      { value: '吐き気', label: '吐き気', karte: 'めまい時の吐き気あった。' },
-      { value: '吐いた', label: '吐いた', karte: 'めまい時に吐いた。' },
-      { value: 'どれもない', label: 'どれもない', karte: 'めまい時の悪心嘔吐はなし。' },
-      { value: 'わからない', label: 'わからない', karte: 'めまい時の悪心嘔吐はわからない。' }
-    ]},
-  A5: { id: 'A5', question: 'めまいの時に頭痛はありますか？', karteLabel: '', type: 'single', icon: Brain,
-    options: [
-      { value: 'ある', label: 'ある', karte: 'めまいの時に頭痛があった。' },
-      { value: 'ない', label: 'ない', karte: 'めまいの時に頭痛はなかった。' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいの時の頭痛はわからない。' }
-    ]},
-  A5_headache_feature: { id: 'A5_headache_feature', icon: Brain, question: '頭痛がある場合、あてはまるものを選んでください', karteLabel: '頭痛の特徴', type: 'multiple', options: HEADACHE_OPTIONS_6 },
-  A5_migraine_history: { id: 'A5_migraine_history', icon: Brain, ...MIGRAINE_HISTORY },
+  // ---- 分岐A：急性持続 ----
+  A1: { no: 'A1', question: 'めまい1回ごとは、どれくらいで楽になりますか？', karteLabel: '持続時間', type: 'single', section: '現病歴', icon: Clock,
+    options: [...DURATION_5, opt('半日以上（今も続いている）', '半日以上・継続中'), opt('わからない', '不明')] },
 
-  // 分岐B
-  B1: { id: 'B1', question: 'めまいはどんな時に起こりやすいですか？', karteLabel: '反復発作の誘因', type: 'multiple', icon: RotateCw,
+  // ---- 分岐B：発作性・頭位性 ----
+  B1: { no: 'B1', question: 'どんな時に起こりやすいですか？', karteLabel: '誘因', type: 'multiple', section: '現病歴', icon: RotateCw,
     options: [
-      { value: '寝返りや起き上がる動作', label: '寝返りや起き上がる動作', sublabel: '寝返り・横になる・起き上がる・上や下を向くなど' },
-      { value: '立っている時', label: '立っている時' },
-      { value: '人混みや店の中、動くものを見た時', label: '人混みや店の中、動くものを見た時' },
-      { value: '大きな音やせき・くしゃみ', label: '大きな音やせき・くしゃみ・いきみ' },
-      { value: '車・船・エレベーターなどに乗った時', label: '車・船・エレベーターなどに乗った時' },
-      { value: '特にきっかけない', label: '特にきっかけない' },
-      { value: 'わからない', label: 'わからない' }
+      opt('頭位変換（寝返り・起き上がり・上下向き）', '頭位変換'),
+      opt('立っている時', '立位'),
+      opt('人混み・動くもの', '視覚性'),
+      opt('大きな音・せき・くしゃみ・いきみ', '音/バルサルバ'),
+      opt('乗り物', '乗り物'),
+      opt('特にきっかけない', '誘因なし'),
+      opt('わからない', '誘因不明')
     ]},
-  B1a_movement: { id: 'B1a_movement', icon: RotateCw, question: '起こりやすい動きを選んでください', karteLabel: '反復発作の誘因', type: 'multiple',
+  B1_head: { no: 'B1-sub', question: '特に、どの動きで起こりやすいですか？', karteLabel: '誘発動作', type: 'multiple', section: '現病歴', icon: RotateCw,
+    options: [opt('寝返りをうつ', '寝返り'), opt('起き上がる', '起き上がり'), opt('横になる', '横になる'), opt('上を向く', '上向き'), opt('下を向く', '下向き')] },
+  B1_sound: { no: 'B1-sub', question: '特に、どれで起こりやすいですか？', karteLabel: '誘発', type: 'multiple', section: '現病歴', icon: Volume2,
+    options: [opt('大きな音', '大きな音'), opt('せき', 'せき'), opt('くしゃみ', 'くしゃみ'), opt('鼻をかむ', '鼻かみ'), opt('いきむ', 'いきみ')] },
+  B1_ride: { no: 'B1-sub', question: '乗り物を降りた後も、ゆれる感じが続きましたか？', karteLabel: '下船後動揺', type: 'single', section: '現病歴', icon: Waves, options: YNU() },
+  B1_ride_drive: { no: 'B1-sub', ...DRIVE },
+  B3: { no: 'B3', question: 'めまい1回ごとの長さは？', karteLabel: '持続時間', type: 'single', section: '現病歴', icon: Clock,
+    options: [...DURATION_5, opt('半日以上'), opt('わからない', '不明')] },
+  B4: { no: 'B4', question: '発作は、どれくらいの回数で起こりますか？', karteLabel: '頻度', type: 'single', section: '現病歴', icon: RotateCw,
+    options: [opt('1日に何度も', '1日に複数回'), opt('週に何回か', '週数回'), opt('月に何回か', '月数回'), opt('年に数回', '年数回'), opt('わからない', '不明')] },
+  B6: { no: 'B6', question: '立ち上がった時に、めまいが悪くなりますか？', karteLabel: '起立時悪化', type: 'single', section: '現病歴', icon: Footprints, options: YNU() },
+  B6_sit: { no: 'B6-sub', ...ORTHO_SIT },
+  B6_sym: { no: 'B6-sub', ...ORTHO_SYM },
+
+  // ---- 分岐C：慢性持続 ----
+  C1: { no: 'C1', question: 'めまい・ふらつきは、3か月以上ほぼ毎日ありますか？', karteLabel: '慢性持続期間', type: 'single', section: '現病歴', icon: Clock,
+    options: YNU('3ヶ月以上', '3ヶ月未満', '不明') },
+  C2: { no: 'C2', question: '次のような時に、めまい・ふらつきが悪くなりますか？', karteLabel: '増悪因子', type: 'multiple', section: '現病歴', icon: Eye,
+    options: [opt('立っている時', '立位'), opt('歩いている時', '歩行'), opt('人混みの中', '人混み'), opt('店内・スーパーの中', '店内'),
+      opt('テレビ・スマホなどの画面を見ている時', 'PCやスマホ画面'), opt('どれもない', 'なし')] },
+  C2b: { no: 'C2b', question: '立ち上がった時に、めまい・ふらつきが悪くなりますか？', karteLabel: '起立時悪化', type: 'single', section: '現病歴', icon: Footprints, options: YNU() },
+  C2b_sit: { no: 'C2b-sub', ...ORTHO_SIT },
+  C2b_sym: { no: 'C2b-sub', ...ORTHO_SYM },
+  C3: { no: 'C3', question: '暗い所で、ふらつきやすくなりますか？', karteLabel: '暗所悪化', type: 'single', section: '現病歴', icon: Moon, options: YNU() },
+  C4: { no: 'C4', question: 'でこぼこ道や階段で、ふらつきやすくなりますか？', karteLabel: '不整地悪化', type: 'single', section: '現病歴', icon: MapPin, options: YNU() },
+  C5: { no: 'C5', question: '歩いている時に、まわりの景色が揺れて見えますか？', karteLabel: '動揺視', type: 'single', section: '現病歴', icon: Eye, options: YNU() },
+  C6: { no: 'C6', question: 'この1年で、転んだことはありますか？', karteLabel: '1年以内の転倒回数', type: 'single', section: '現病歴', icon: AlertCircle,
+    options: [opt('2回以上ある', '2回以上'), opt('1回ある', '1回'), opt('ない', 'なし'), opt('わからない', '不明')] },
+  C7: { no: 'C7', question: '船に乗っているような、ゆれる感じが続きますか？', karteLabel: '持続的動揺感', type: 'single', section: '現病歴', icon: Waves, options: YNU() },
+  C7_drive: { no: 'C7-sub', ...DRIVE },
+  C8: { no: 'C8', question: 'ふらつきが始まる前に、次のようなことがありましたか？', karteLabel: '慢性化契機', type: 'multiple', section: '現病歴', icon: Sparkles,
+    options: [opt('強いめまいの発作', '強いめまい発作'), opt('かぜ・体調不良', '体調不良'), opt('強いストレス', '強いストレス'),
+      opt('長時間の乗り物', '長時間の乗り物'), opt('思い当たらない', 'なし'), opt('わからない', '不明')] },
+
+  // ---- 分岐D：セーフティネット ----
+  D1: { no: 'D1', question: '頭を動かすと（寝返り・起き上がり・上や下を向く）、めまいが出たり強くなったりしますか？', karteLabel: '頭位誘発', type: 'single', section: '現病歴', icon: RotateCw, options: YNU() },
+  D2: { no: 'D2', question: '立ち上がった時に、めまい・ふらつきが悪くなりますか？', karteLabel: '起立時悪化', type: 'single', section: '現病歴', icon: Footprints, options: YNU() },
+  D3: { no: 'D3', question: 'めまいは、1回ごとにどれくらい続きますか？', karteLabel: '持続時間', type: 'single', section: '現病歴', icon: Clock,
+    options: [...DURATION_5, opt('半日以上（今も続いている）', '半日以上・継続中'), opt('わからない', '不明')] },
+
+  // ---- 照合Q（分岐に使わず出力に併記）----
+  SELF: { no: '照合Q', question: '全体として、あなたのめまいはどれに近いですか？', karteLabel: '症状の自己印象', type: 'single', section: '現病歴', icon: CircleDot,
+    options: [opt('急に出てしばらく続いた'), opt('何度もくり返す'), opt('毎日ずっと続く'), opt('わからない')] },
+  SELF_re: { no: '照合Q-sub', question: 'その「ずっと」は、どちらですか？', karteLabel: '経過', type: 'single', section: '現病歴', icon: CircleDot,
     options: [
-      { value: '寝返り', label: '寝返り', karte: '寝返り、' },
-      { value: '起き上がる', label: '起き上がる', karte: '起き上がる、' },
-      { value: '横になる', label: '横になる', karte: '横になる、' },
-      { value: '上を向く', label: '上を向く', karte: '上を向く、' },
-      { value: '下を向く', label: '下を向く', karte: '下を向く、' },
-      { value: 'わからない', label: 'わからない', karte: '不明、' }
-    ]},
-  B1a_recover: { id: 'B1a_recover', icon: RotateCw, question: '頭を元に戻すと楽になることが多いですか？', karteLabel: '', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: '頭を元の位置に戻すとめまいは落ち着く。' },
-      { value: 'いいえ', label: 'いいえ', karte: '頭を元の位置に戻してもめまいは落ち着かない。' },
-      { value: 'わからない', label: 'わからない', karte: '頭を元の位置に戻してめまいが良くなるかは分からない。' }
-    ]},
-  B1b: { id: 'B1b', icon: Volume2, question: 'めまいが出やすいのはどれですか？', karteLabel: '反復発作の誘因', type: 'multiple',
-    options: [
-      { value: '大きな音', label: '大きな音', karte: '大きな音、' },
-      { value: 'せき', label: 'せき', karte: 'せき、' },
-      { value: 'くしゃみ', label: 'くしゃみ', karte: 'くしゃみ、' },
-      { value: '鼻をかむ', label: '鼻をかむ', karte: '鼻をかむ、' },
-      { value: 'いきむ', label: 'いきむ', karte: 'いきむ、' }
-    ]},
-  B1c: { id: 'B1c', icon: Waves, question: '船や飛行機を降りたあと、揺れている感じが続いたことがありますか？', karteLabel: '下船・下機後の揺れ', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  B1c_yes: { id: 'B1c_yes', icon: Waves, question: '車の運転中や乗り物に乗っている時は、一時的に楽になりますか？', karteLabel: '運転中・乗車中の改善', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: 'あり' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  B2: { id: 'B2', question: 'めまいは頭を動かした時だけ起こりますか？', karteLabel: '', type: 'single', icon: Compass,
-    options: [
-      { value: '頭を動かした時だけ起こる', label: '頭を動かした時だけ起こる', karte: '頭を動かした時だけめまいが起こる。' },
-      { value: 'じっとしていても起こる', label: 'じっとしていても起こる', karte: 'じっとしていてもめまいが起こることがある。' },
-      { value: '両方である', label: '両方である', karte: '頭を動かした時にもじっとしていてもめまいが起こることがある。' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいがいつ出るかわからない。' }
-    ]},
-  B3: { id: 'B3', question: 'めまいはどれくらいで楽になることが多いですか？', karteLabel: '持続時間', type: 'single', icon: Clock,
-    options: [
-      { value: '数秒から数十秒程度でおさまる', label: '数秒から数十秒程度でおさまる' },
-      { value: '数分程度でおさまる', label: '数分程度でおさまる' },
-      { value: '数分〜数時間程度続く', label: '数分〜数時間程度続く' },
-      { value: '半日以上続く', label: '半日以上続く' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  B4: { id: 'B4', question: 'めまいはどのくらいの頻度で起こりますか？', karteLabel: '発作頻度', type: 'single', icon: RotateCw,
-    options: [
-      { value: '1日に何回も', label: '1日に何回も' },
-      { value: '1週間に何回か', label: '1週間に何回か' },
-      { value: '1か月に何回か', label: '1か月に何回か' },
-      { value: '1年に数回', label: '1年に数回' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  B5: { id: 'B5', question: '毎回同じパターンで起こる感じがしますか？', karteLabel: '', type: 'single', icon: CircleDot,
-    options: [
-      { value: 'はい', label: 'はい', karte: 'めまいは毎回だいたい同じパターンで起こる。' },
-      { value: 'いいえ', label: 'いいえ', karte: 'めまいのパターンは回によって違う。' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいのパターンが同じかわからない。' }
-    ]},
-  B6: { id: 'B6', question: 'めまいの時に耳の症状はありますか？', karteLabel: '発作時耳症状', type: 'single', icon: Ear,
-    options: [
-      { value: '耳鳴り・耳がつまる感じ・聞こえにくい', label: '耳鳴り・耳がつまる感じ・聞こえにくい' },
-      { value: '耳が痛い', label: '耳が痛い' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  B6_ear_side: { id: 'B6_ear_side', icon: Ear, ...EAR_SIDE },
-  B6_ear_type: { id: 'B6_ear_type', icon: Ear, ...EAR_TYPE_4 },
-  B6_ear_vary: { id: 'B6_ear_vary', icon: Ear, ...EAR_VARY },
-  B7: { id: 'B7', question: 'めまいの時に頭痛はありますか？', karteLabel: '', type: 'single', icon: Brain,
-    options: [
-      { value: 'ある', label: 'ある' },
-      { value: 'ない', label: 'ない', karte: 'めまいの時に頭痛はなかった' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいの時の頭痛はわからない' }
-    ]},
-  B7_headache_feature: { id: 'B7_headache_feature', icon: Brain, question: '頭痛がある場合、あてはまるものを選んでください', karteLabel: '頭痛の特徴', type: 'multiple', options: HEADACHE_OPTIONS_7 },
-  B7_migraine_history: { id: 'B7_migraine_history', icon: Brain, ...MIGRAINE_HISTORY },
-  B7_headache_freq: { id: 'B7_headache_freq', icon: Brain, ...HEADACHE_FREQ },
-  B8: { id: 'B8', question: '立ち上がった時に悪くなりますか？', karteLabel: '立位誘発', type: 'single', icon: Footprints,
-    options: [
-      { value: 'はい', label: 'はい' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない', karte: 'わからない' }
-    ]},
-  B8_recover: { id: 'B8_recover', icon: Footprints, question: '座る、横になると楽になりますか？', karteLabel: '座位・臥位で改善', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: 'あり' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない', karte: 'わからない' }
-    ]},
-  B8_symptom: { id: 'B8_symptom', icon: Heart, question: 'めまいの時に次の症状がありますか？', karteLabel: '起立性随伴症状', type: 'multiple',
-    options: [
-      { value: '動悸', label: '動悸' },
-      { value: '目の前が暗くなる', label: '目の前が暗くなる' },
-      { value: '冷や汗', label: '冷や汗' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
+      opt('寝てじっとしていてもある', null),
+      opt('動いた時に出るのが1日に何度もある', '自己申告=毎日持続／実際は動作誘発性（頭位性を示唆・要HINTS/頭位変換眼振）', { section: '要確認' })
     ]},
 
-  // 分岐C
-  C1: { id: 'C1', icon: Clock, question: 'このふらつきは、3か月以上ほぼ毎日ありますか？', karteLabel: '', type: 'single',
+  // ---- 共通後半 ----
+  EAR: { no: '耳症状', question: 'めまいの時に、耳の症状はありますか？', karteLabel: '耳症状', type: 'single', section: '随伴症状', icon: Ear,
+    options: [opt('耳鳴り・耳のつまり・聞こえにくさがある', null), opt('耳が痛い', '耳痛'), opt('どれもない', 'なし'), opt('わからない', 'わからない')] },
+  EAR_side: { no: '耳-sub', question: '耳の症状は、どちら側ですか？', karteLabel: '耳症状の側', type: 'single', section: '随伴症状', icon: Ear,
+    options: [opt('右'), opt('左'), opt('両側'), opt('わからない', '左右不明')] },
+  EAR_type: { no: '耳-sub', question: '耳の症状は、どのようなものですか？', karteLabel: '耳症状の種類', type: 'multiple', section: '随伴症状', icon: Ear,
+    options: [opt('耳鳴りがする', '耳鳴'), opt('耳がつまる', '耳閉感'), opt('聞こえにくい', '難聴'), opt('自分の声が大きく響く・心臓の音が聞こえる', '自声強聴・拍動性耳鳴')] },
+  EAR_vary: { no: '耳-sub', question: 'その耳の症状は、めまいとどう関係していますか？', karteLabel: '耳症状の変動', type: 'single', section: '随伴症状', icon: Ear,
+    options: [opt('めまいと一緒に出る', '耳症状(発作と同期)'), opt('日によって変わる', '耳症状(変動性)'), opt('前からずっとある', '耳症状(持続性)'), opt('わからない', '耳症状の変動不明')] },
+  EAR_onset: { no: '耳-sub', question: '「聞こえにくい」がある方へ：その聞こえにくさは、急に始まりましたか？', karteLabel: '難聴の発症様式', type: 'single', section: '随伴症状', icon: Ear,
+    options: [opt('はい、急に始まった', '難聴(急性発症)'), opt('いいえ、以前からある', '難聴(以前から)'), opt('聞こえにくさはない', null), opt('わからない', '難聴の発症様式不明')] },
+  HA: { no: '頭痛', question: 'めまいの時に、頭痛はありますか？', karteLabel: 'めまい時の頭痛', type: 'single', section: '随伴症状', icon: Brain,
+    options: [opt('ある', null), opt('ない', 'なし'), opt('わからない', 'わからない')] },
+  HA_type: { no: '頭痛-sub', question: 'その頭痛について、あてはまるものすべてを選んでください。', karteLabel: '頭痛の種類', type: 'multiple', section: '随伴症状', icon: Brain,
+    options: [opt('いつもの頭痛に似ている', 'いつもの頭痛に類似'), opt('ズキズキと脈打つ', '拍動性'), opt('光がまぶしくてつらい', '光過敏'),
+      opt('音がうるさくてつらい', '音過敏'), opt('吐き気をともなう', '悪心'), opt('頭痛の前にチカチカ・ギザギザが見える', '閃輝暗点')] },
+  HA_mig: { no: '頭痛-sub', question: 'これまでに「片頭痛（へんずつう）」と言われたことはありますか？', karteLabel: '片頭痛既往', type: 'single', section: '随伴症状', icon: Brain,
+    options: [opt('ある', 'あり'), opt('ない', 'なし'), opt('わからない', '不明')] },
+  HA_freq: { no: '頭痛-sub', question: 'めまいの時、頭痛や光・音のつらさはどれくらいの割合でありますか？', karteLabel: 'めまい時頭痛随伴頻度', type: 'single', section: '随伴症状', icon: Brain,
+    options: [opt('だいたい毎回', '毎回'), opt('ときどき', '時々'), opt('わからない', '不明')] },
+  NV: { no: '悪心嘔吐', question: 'めまいの時に、吐き気や嘔吐はありますか？', karteLabel: '悪心・嘔吐', type: 'multiple', section: '随伴症状', icon: AlertCircle,
+    options: [opt('吐き気がする', '悪心'), opt('実際に吐いた', '嘔吐'), opt('どれもない', null), opt('わからない', 'わからない')] },
+  Q5: { no: 'Q5', question: 'どんな感じのめまいですか？', karteLabel: '', type: 'multiple', section: '主訴', icon: Waves,
+    options: [opt('ぐるぐる回る', '回転性めまい'), opt('ふわふわ浮く', '浮動性めまい'), opt('くらっとする', '立ちくらみ様ふらつき'),
+      opt('ゆらゆら揺れる', '動揺性めまい'), opt('歩くとふらつく', '歩行時ふらつき'), opt('視界が揺れる', '視界の揺れ'),
+      opt('船に乗ったような感じ', '浮遊・動揺感'), opt('うまく言えない', 'うまく言えないめまい・ふらつき')] },
+  Q6: { no: 'Q6', question: '次のような症状が、今回のめまいと一緒に急に起こりましたか？', karteLabel: '', type: 'multiple', section: '危険徴候', icon: ShieldAlert, isDangerSign: true,
     options: [
-      { value: 'はい', label: 'はい', karte: 'ふらつきは3か月以上続いている。' },
-      { value: 'いいえ', label: 'いいえ', karte: 'ふらつきは3か月以上は続いていない。' },
-      { value: 'わからない', label: 'わからない', karte: 'ふらつきは3か月以上続いているかよく分からない。' }
+      opt('支えがないと立てない・歩けない', '起立歩行不能', { urgent: true }),
+      opt('片方の手足が急に動かない・力が入らない', '片側運動麻痺', { urgent: true }),
+      opt('片方の手足が急にしびれる', '片側感覚障害', { urgent: true }),
+      opt('ろれつが回らない・言葉が出にくい', '構音障害', { urgent: true }),
+      opt('ものが二重に見える', '複視', { urgent: true }),
+      opt('今まで経験したことのない、頭を殴られたような激しい頭痛', '雷鳴頭痛', { urgent: true }),
+      opt('何度も吐いて水分がとれない', '反復嘔吐・経口摂取不能', { urgent: true }),
+      opt('急に意識を失った', '意識消失', { urgent: true }),
+      opt('どれもない', null)
     ]},
-  C2: { id: 'C2', icon: Ear, question: 'めまいの時に耳の症状はありますか？', karteLabel: '発作時耳症状', type: 'single',
-    options: [
-      { value: '耳鳴り・耳がつまる感じ・聞こえにくい', label: '耳鳴り・耳がつまる感じ・聞こえにくい' },
-      { value: '耳が痛い', label: '耳が痛い' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  C2_ear_side: { id: 'C2_ear_side', icon: Ear, ...EAR_SIDE },
-  C2_ear_type: { id: 'C2_ear_type', icon: Ear, ...EAR_TYPE_3 },
-  C2_ear_vary: { id: 'C2_ear_vary', icon: Ear, ...EAR_VARY },
-  C3: { id: 'C3', icon: Brain, question: 'めまいの時に頭痛はありますか？', karteLabel: '', type: 'single',
-    options: [
-      { value: 'ある', label: 'ある' },
-      { value: 'ない', label: 'ない', karte: 'めまいの時に頭痛はなかった' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいの時の頭痛はわからない' }
-    ]},
-  C3_headache_feature: { id: 'C3_headache_feature', icon: Brain, question: '頭痛がある場合、あてはまるものを選んでください', karteLabel: '頭痛の特徴', type: 'multiple', options: HEADACHE_OPTIONS_7 },
-  C3_migraine_history: { id: 'C3_migraine_history', icon: Brain, ...MIGRAINE_HISTORY },
-  C3_headache_freq: { id: 'C3_headache_freq', icon: Brain, ...HEADACHE_FREQ },
-  C4: { id: 'C4', icon: Eye, question: '次の時に悪くなりますか？', karteLabel: '慢性増悪因子', type: 'multiple',
-    options: [
-      { value: '立っている時', label: '立っている時' },
-      { value: '歩いている時', label: '歩いている時' },
-      { value: '人混み', label: '人混み' },
-      { value: '店の中', label: '店の中' },
-      { value: 'テレビや動画を見た時', label: 'テレビや動画を見た時' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  C5: { id: 'C5', icon: Moon, question: '暗い所でふらつきやすいですか？', karteLabel: '暗所で悪化', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: 'あり' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない', karte: 'わからない' }
-    ]},
-  C6: { id: 'C6', icon: MapPin, question: 'でこぼこ道や階段でふらつきやすいですか？', karteLabel: '不整地で悪化', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: 'あり' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない', karte: 'わからない' }
-    ]},
-  C7: { id: 'C7', icon: Eye, question: '歩いている時に、景色が揺れて見えることがありますか？', karteLabel: '歩行時の動揺視', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: 'あり' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない', karte: 'わからない' }
-    ]},
-  C8: { id: 'C8', icon: AlertCircle, question: 'この1年で転んだことはありますか？', karteLabel: '', type: 'single',
-    options: [
-      { value: '2回以上ある', label: '2回以上ある', karte: 'この1年で2回以上転んだことがある。' },
-      { value: '1回ある', label: '1回ある', karte: 'この1年で1回転んだことがある。' },
-      { value: 'ない', label: 'ない', karte: 'この1年で転んだことはない。' },
-      { value: 'わからない', label: 'わからない', karte: 'この1年で転んだかどうか分からない。' }
-    ]},
-  C9: { id: 'C9', icon: Waves, question: '船に乗っているように揺れる感じがありますか？', karteLabel: '船に乗っているように揺れる感じ', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない', karte: 'わからない' }
-    ]},
-  C9_recover: { id: 'C9_recover', icon: Waves, question: '車の運転中や乗り物に乗っている時は、一時的に楽になりますか？', karteLabel: '運転中・乗車中の改善', type: 'single',
-    options: [
-      { value: 'はい', label: 'はい', karte: 'あり' },
-      { value: 'いいえ', label: 'いいえ', karte: 'なし' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  C10: { id: 'C10', icon: Sparkles, question: '今のふらつきが始まる前に、きっかけになったことはありますか？', karteLabel: '慢性化のきっかけ', type: 'multiple',
-    options: [
-      { value: '強いめまい発作', label: '強いめまい発作' },
-      { value: '体調をくずした', label: '体調をくずした' },
-      { value: '強いストレス', label: '強いストレス' },
-      { value: '船や飛行機など長時間の乗り物', label: '船や飛行機など長時間の乗り物' },
-      { value: '特に思い当たらない', label: '特に思い当たらない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-
-  // 分岐D
-  D1: { id: 'D1', icon: Compass, question: 'いちばん近いのはどれですか？', karteLabel: 'いちばん近いめまいの経過', type: 'single',
-    options: [
-      { value: '頭を動かした時に起こることが多い', label: '頭を動かした時に起こることが多い', karte: '頭を動かした時に起こることが多い。' },
-      { value: 'じっとしていても続くことが多い', label: 'じっとしていても続くことが多い', karte: 'じっとしていても続くことが多い。' },
-      { value: '毎日のようにふらつく', label: '毎日のようにふらつく', karte: '毎日のようにふらつく。' },
-      { value: 'まだよくわからない', label: 'まだよくわからない', karte: 'まだよくわからない。' }
-    ]},
-  D2: { id: 'D2', icon: Clock, question: 'めまいはどれくらいで楽になることが多いですか？', karteLabel: '持続時間', type: 'single',
-    options: [
-      { value: 'すぐおさまる', label: 'すぐおさまる' },
-      { value: '数分でおさまる', label: '数分でおさまる' },
-      { value: 'しばらく続く', label: 'しばらく続く' },
-      { value: '半日以上続く', label: '半日以上続く' },
-      { value: 'ずっと続いている', label: 'ずっと続いている' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  D3: { id: 'D3', icon: Ear, question: 'めまいの時に耳の症状はありますか？', karteLabel: '発作時耳症状', type: 'single',
-    options: [
-      { value: '耳鳴り・耳がつまる感じ・聞こえにくい', label: '耳鳴り・耳がつまる感じ・聞こえにくい' },
-      { value: '耳が痛い', label: '耳が痛い' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  D3_ear_side: { id: 'D3_ear_side', icon: Ear, ...EAR_SIDE },
-  D3_ear_type: { id: 'D3_ear_type', icon: Ear, ...EAR_TYPE_3 },
-  D3_ear_vary: { id: 'D3_ear_vary', icon: Ear, ...EAR_VARY },
-  D4: { id: 'D4', icon: AlertCircle, question: 'めまいの時に吐き気や嘔吐はありますか？', karteLabel: '', type: 'multiple',
-    options: [
-      { value: '吐き気', label: '吐き気', karte: 'めまい時の吐き気あった。' },
-      { value: '吐いた', label: '吐いた', karte: 'めまい時に吐いた。' },
-      { value: 'どれもない', label: 'どれもない', karte: 'めまい時の悪心嘔吐はなし。' },
-      { value: 'わからない', label: 'わからない', karte: 'めまい時の悪心嘔吐はわからない。' }
-    ]},
-  D5: { id: 'D5', icon: Brain, question: 'めまいの時に頭痛はありますか？', karteLabel: '', type: 'single',
-    options: [
-      { value: 'ある', label: 'ある' },
-      { value: 'ない', label: 'ない', karte: 'めまいの時に頭痛はなかった' },
-      { value: 'わからない', label: 'わからない', karte: 'めまいの時の頭痛はわからない' }
-    ]},
-  D5_headache_feature: { id: 'D5_headache_feature', icon: Brain, question: '頭痛がある場合、あてはまるものを選んでください', karteLabel: '頭痛の特徴', type: 'multiple', options: HEADACHE_OPTIONS_7 },
-  D5_migraine_history: { id: 'D5_migraine_history', icon: Brain, ...MIGRAINE_HISTORY },
-  D5_headache_freq: { id: 'D5_headache_freq', icon: Brain, ...HEADACHE_FREQ },
-
-  // 共通
-  Q5: { id: 'Q5', icon: Waves, question: 'どんな感じのめまいですか？', karteLabel: 'めまいの型', type: 'multiple',
-    options: [
-      { value: 'ぐるぐる回る感じ', label: 'ぐるぐる回る感じ' },
-      { value: 'ふらふらふらつく感じ', label: 'ふらふらふらつく感じ' },
-      { value: 'くらっとなる感じ', label: 'くらっとなる感じ' },
-      { value: 'ゆらゆらからだが安定しない感じ', label: 'ゆらゆらからだが安定しない感じ' },
-      { value: '歩くとふらつく感じ', label: '歩くとふらつく感じ' },
-      { value: '視界が揺れる感じ', label: '視界が揺れる感じ' },
-      { value: '船に乗っているように揺れる感じ', label: '船に乗っているように揺れる感じ' },
-      { value: 'うまく言えない', label: 'うまく言えない' }
-    ]},
-  Q6: { id: 'Q6', icon: ShieldAlert, question: 'めまいと一緒に、次の症状はありますか？', karteLabel: '危険徴候', type: 'multiple', isDangerSign: true,
-    options: [
-      { value: 'まっすぐ歩けない・立てない', label: 'まっすぐ歩けない・立てない' },
-      { value: '手や足が動かしにくい', label: '手や足が動かしにくい' },
-      { value: '手足がしびれる', label: '手足がしびれる' },
-      { value: 'しゃべりにくい', label: 'しゃべりにくい' },
-      { value: 'ものが二重に見える', label: 'ものが二重に見える' },
-      { value: '強い頭痛', label: '強い頭痛' },
-      { value: '吐いてばかりで水分がとれない', label: '吐いてばかりで水分がとれない' },
-      { value: '意識を失った', label: '意識を失った' },
-      { value: 'どれもない', label: 'どれもない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  Q7: { id: 'Q7', icon: Activity, question: 'めまいのせいで困っていることはありますか？', karteLabel: 'めまいの程度', type: 'single',
-    options: [
-      { value: 'ふだんの生活はだいたいできている', label: 'ふだんの生活はだいたいできている' },
-      { value: '仕事や運転など一部のことが難しい', label: '仕事や運転など一部のことが難しい' },
-      { value: '外出や家事もつらくなっている', label: '外出や家事もつらくなっている' },
-      { value: 'ほとんど何もできない', label: 'ほとんど何もできない' },
-      { value: 'わからない', label: 'わからない' }
-    ]},
-  Q8: { id: 'Q8', icon: Pill, question: 'これまでに言われたことがある病気はありますか？', karteLabel: 'めまい関連疾患の既往', type: 'multiple',
-    options: [
-      { value: 'めまいの病気', label: 'めまいの病気' },
-      { value: 'メニエール病', label: 'メニエール病' },
-      { value: '片頭痛', label: '片頭痛' },
-      { value: '脳梗塞', label: '脳梗塞' },
-      { value: '不整脈', label: '不整脈' },
-      { value: '高血圧', label: '高血圧' },
-      { value: '糖尿病', label: '糖尿病' },
-      { value: '不安症・パニック', label: '不安症・パニック' },
-      { value: '特にない', label: '特にない' },
-      { value: 'わからない', label: 'わからない' }
-    ]}
+  Q7: { no: 'Q7', question: 'めまいのために、生活でどれくらい困っていますか？', karteLabel: '生活影響', type: 'single', section: '現病歴', icon: Activity,
+    options: [opt('だいたいふだん通りできる', '軽度'), opt('一部の動作がつらい', '中等度'), opt('外出や家事がつらい', '高度'), opt('ほとんど動けない', '最重度'), opt('わからない', '不明')] },
+  Q8: { no: 'Q8', question: 'これまでに、医師から次の病気があると言われたことはありますか？', karteLabel: '既往歴', type: 'multiple', section: '既往', icon: Pill,
+    options: [opt('めまいの病気', 'めまい疾患'), opt('メニエール病', 'メニエール病'), opt('片頭痛', '片頭痛'), opt('脳梗塞・脳出血', '脳血管障害'),
+      opt('不整脈', '不整脈'), opt('高血圧', '高血圧'), opt('糖尿病', '糖尿病'), opt('不安症・パニック障害', '不安症・パニック障害'), opt('特にない', null)] }
 };
 
 // ============================================================
 // 動的フロー
 // ============================================================
+const listOf = (a) => (Array.isArray(a?.value) ? a.value : []);
+
+function getBranch(answers) {
+  const q2 = answers.Q2?.value;
+  if (q2 === 'cont') {
+    const v = answers.Q2_1?.value;
+    return v ? { branch: v, skipC1: v === 'C' } : { branch: null };
+  }
+  return { branch: q2 || null, skipC1: false };
+}
+
 function getQuestionFlow(answers) {
-  const flow = ['Q1', 'Q2', 'Q3', 'Q4'];
-  const branch = answers.Q4?.value;
+  const flow = ['Q1', 'Q2'];
+  if (answers.Q2?.value === 'cont') flow.push('Q2_1');
+  const { branch, skipC1 } = getBranch(answers);
 
   if (branch === 'A') {
-    flow.push('A1', 'A2', 'A3');
-    if (answers.A3?.value === '耳鳴り・耳がつまる感じ・聞こえにくい') flow.push('A3_ear_side', 'A3_ear_type', 'A3_ear_vary');
-    flow.push('A4', 'A5');
-    if (answers.A5?.value === 'ある') flow.push('A5_headache_feature', 'A5_migraine_history');
+    flow.push('A1');
   } else if (branch === 'B') {
     flow.push('B1');
-    const b1List = Array.isArray(answers.B1?.value) ? answers.B1.value : [];
-    if (b1List.includes('寝返りや起き上がる動作')) flow.push('B1a_movement', 'B1a_recover');
-    if (b1List.includes('大きな音やせき・くしゃみ')) flow.push('B1b');
-    if (b1List.includes('車・船・エレベーターなどに乗った時')) {
-      flow.push('B1c');
-      if (answers.B1c?.value === 'はい') flow.push('B1c_yes');
+    const b1 = listOf(answers.B1);
+    if (b1.includes('頭位変換（寝返り・起き上がり・上下向き）')) flow.push('B1_head');
+    if (b1.includes('大きな音・せき・くしゃみ・いきみ')) flow.push('B1_sound');
+    if (b1.includes('乗り物')) {
+      flow.push('B1_ride');
+      if (answers.B1_ride?.value === 'はい') flow.push('B1_ride_drive');
     }
-    flow.push('B2', 'B3', 'B4', 'B5', 'B6');
-    if (answers.B6?.value === '耳鳴り・耳がつまる感じ・聞こえにくい') flow.push('B6_ear_side', 'B6_ear_type', 'B6_ear_vary');
-    flow.push('B7');
-    if (answers.B7?.value === 'ある') flow.push('B7_headache_feature', 'B7_migraine_history', 'B7_headache_freq');
-    flow.push('B8');
-    if (answers.B8?.value === 'はい') flow.push('B8_recover', 'B8_symptom');
+    flow.push('B3', 'B4', 'B6');
+    if (answers.B6?.value === 'はい') flow.push('B6_sit', 'B6_sym');
   } else if (branch === 'C') {
-    flow.push('C1', 'C2');
-    if (answers.C2?.value === '耳鳴り・耳がつまる感じ・聞こえにくい') flow.push('C2_ear_side', 'C2_ear_type', 'C2_ear_vary');
-    flow.push('C3');
-    if (answers.C3?.value === 'ある') flow.push('C3_headache_feature', 'C3_migraine_history', 'C3_headache_freq');
-    flow.push('C4', 'C5', 'C6', 'C7', 'C8', 'C9');
-    if (answers.C9?.value === 'はい') flow.push('C9_recover');
-    flow.push('C10');
+    if (!skipC1) flow.push('C1');
+    flow.push('C2', 'C2b');
+    if (answers.C2b?.value === 'はい') flow.push('C2b_sit', 'C2b_sym');
+    flow.push('C3', 'C4', 'C5', 'C6', 'C7');
+    if (answers.C7?.value === 'はい') flow.push('C7_drive');
+    flow.push('C8');
   } else if (branch === 'D') {
     flow.push('D1', 'D2', 'D3');
-    if (answers.D3?.value === '耳鳴り・耳がつまる感じ・聞こえにくい') flow.push('D3_ear_side', 'D3_ear_type', 'D3_ear_vary');
-    flow.push('D4', 'D5');
-    if (answers.D5?.value === 'ある') flow.push('D5_headache_feature', 'D5_migraine_history', 'D5_headache_freq');
   }
-  flow.push('Q5', 'Q6', 'Q7', 'Q8');
+
+  flow.push('SELF');
+  if (answers.SELF?.value === '毎日ずっと続く') flow.push('SELF_re');
+
+  flow.push('EAR');
+  if (answers.EAR?.value === '耳鳴り・耳のつまり・聞こえにくさがある') flow.push('EAR_side', 'EAR_type', 'EAR_vary', 'EAR_onset');
+  flow.push('HA');
+  if (answers.HA?.value === 'ある') flow.push('HA_type', 'HA_mig', 'HA_freq');
+  flow.push('NV', 'Q5', 'Q6', 'Q7', 'Q8');
   return flow;
 }
 
+// 患者が入力した整数を「###」に入れる
+const fillNum = (text, num) => (num !== undefined && text ? text.replace('###', num) : text);
+
+function answerLabel(q, ans) {
+  const o = q.options.find(x => x.value === ans.value);
+  return fillNum(o?.label || ans.value, ans.num);
+}
+
+// カルテ出力：セクションごとに「ラベル：値」を並べる（陽性と「わからない」のみ）
 function generateKarte(answers) {
   const flow = getQuestionFlow(answers);
-  const sections = [];
+  const bySection = {};
+  let urgent = false;
   for (const qid of flow) {
     const q = QUESTIONS[qid];
-    if (!q || !answers[qid]) continue;
     const ans = answers[qid];
-    const label = q.karteLabel || '';
-    let values = q.type === 'multiple'
-      ? (Array.isArray(ans.value) ? ans.value : [ans.value])
-      : [ans.value];
-    if (values.length === 0 || values[0] === undefined) continue;
-    let karteTexts = [];
+    if (!q || !ans) continue;
+    const values = q.type === 'multiple' ? listOf(ans) : [ans.value];
+    const groups = {};
     for (const v of values) {
-      const opt = q.options?.find(o => o.value === v);
-      if (!opt) continue;
-      karteTexts.push(opt.karte !== undefined ? opt.karte : v);
+      const o = q.options.find(x => x.value === v);
+      if (!o) continue;
+      if (o.urgent) urgent = true;
+      if (o.karte === null) continue;                       // カルテ非表示
+      const text = fillNum(o.karte !== undefined ? o.karte : o.label, ans.num);
+      const sec = o.section || q.section;
+      (groups[sec] = groups[sec] || []).push(text);
     }
-    const text = karteTexts.join('');
-    if (!text.trim()) continue;
-    sections.push({ label, text, qid });
+    for (const [sec, texts] of Object.entries(groups)) {
+      const joined = texts.join('・');
+      (bySection[sec] = bySection[sec] || []).push(q.karteLabel ? `${q.karteLabel}：${joined}` : joined);
+    }
   }
-  return sections;
+  const sections = SECTION_ORDER.filter(s => bySection[s]).map(s => ({ label: s, text: bySection[s].join(' ／ ') }));
+  return { sections, urgent };
 }
 
 // ============================================================
@@ -774,6 +504,7 @@ export default function VertigoQuestionnaireApp() {
   const [showQR, setShowQR] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [pendingMultiple, setPendingMultiple] = useState({});
+  const [pendingInt, setPendingInt] = useState(null);   // { qid, option, num }
   const messagesEndRef = useRef(null);
 
   const flow = useMemo(() => getQuestionFlow(answers), [answers]);
@@ -787,7 +518,18 @@ export default function VertigoQuestionnaireApp() {
   }, [askedQids, isTyping, currentQid, pendingMultiple]);
 
   const handleSingleSelect = (option) => {
-    const newAnswers = { ...answers, [currentQid]: { value: option.value, option } };
+    if (option.input === 'int') { setPendingInt({ qid: currentQid, option, num: '' }); return; }
+    setPendingInt(null);
+    const newAnswers = { ...answers, [currentQid]: { value: option.value } };
+    setAnswers(newAnswers);
+    proceedToNext(newAnswers);
+  };
+
+  const intOk = (n) => /^[0-9]{1,3}$/.test(n) && Number(n) > 0;
+  const handleIntConfirm = () => {
+    if (!pendingInt || !intOk(pendingInt.num)) return;
+    const newAnswers = { ...answers, [currentQid]: { value: pendingInt.option.value, num: String(Number(pendingInt.num)) } };
+    setPendingInt(null);
     setAnswers(newAnswers);
     proceedToNext(newAnswers);
   };
@@ -827,17 +569,18 @@ export default function VertigoQuestionnaireApp() {
   };
 
   const handleStart = () => {
-    setAnswers({}); setCurrentQid('Q1'); setAskedQids(['Q1']); setPendingMultiple({});
+    setAnswers({}); setCurrentQid('Q1'); setAskedQids(['Q1']); setPendingMultiple({}); setPendingInt(null);
     setView('quiz');
   };
 
   const handleReset = () => {
-    setAnswers({}); setCurrentQid('Q1'); setAskedQids(['Q1']); setPendingMultiple({});
+    setAnswers({}); setCurrentQid('Q1'); setAskedQids(['Q1']); setPendingMultiple({}); setPendingInt(null);
     setView('start');
   };
 
-  const karteSections = useMemo(() => generateKarte(answers), [answers]);
-  const karteText = useMemo(() => karteSections.map(s => s.label ? `【${s.label}】${s.text}` : s.text).join('\n'), [karteSections]);
+  const karte = useMemo(() => generateKarte(answers), [answers]);
+  const karteSections = karte.sections;
+  const karteText = useMemo(() => karteSections.map(s => `【${s.label}】${s.text}`).join('\n'), [karteSections]);
 
   // === START SCREEN ===
   if (view === 'start') {
@@ -854,7 +597,7 @@ export default function VertigoQuestionnaireApp() {
             <header className="text-center mb-10">
               <div className="inline-flex items-center gap-2 mb-4 px-4 py-1.5 bg-white/70 backdrop-blur rounded-full border border-amber-200">
                 <Sparkles className="w-4 h-4 text-amber-600"/>
-                <span className="text-sm text-amber-900 font-medium tracking-wide">学会デモ用 — めまい診療AI支援研究</span>
+                <span className="text-sm text-amber-900 font-medium tracking-wide">学会デモ用 — めまい診療AI支援研究（第二報・改訂版）</span>
               </div>
               <h1 className="text-4xl md:text-5xl font-bold text-stone-800 mb-3 leading-tight" style={{fontFamily: '"Hiragino Mincho ProN", "Yu Mincho", serif'}}>めまい問診</h1>
               <p className="text-stone-600 tracking-wide">Web Questionnaire for Vertigo & Dizziness</p>
@@ -940,11 +683,16 @@ export default function VertigoQuestionnaireApp() {
             </div>
             <div className="p-6 bg-stone-50">
               <div className="bg-white rounded-2xl p-6 border border-stone-200 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap" style={{fontFamily: '"Yu Gothic", "Hiragino Sans", sans-serif'}}>
+                {karte.urgent && (
+                  <div className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">
+                    <ShieldAlert className="w-3.5 h-3.5"/> 緊急フラグ：危険徴候の選択あり
+                  </div>
+                )}
                 {karteSections.length === 0 ? <span className="text-stone-400">回答がありません</span> :
                   karteSections.map((s, i) => (
                     <div key={i} className="mb-1.5">
-                      {s.label && <span className="text-amber-700 font-bold">【{s.label}】</span>}
-                      <span>{s.text}</span>
+                      <span className={`font-bold ${s.label === '危険徴候' || s.label === '要確認' ? 'text-rose-700' : 'text-amber-700'}`}>【{s.label}】</span>
+                      <span className={s.label === '危険徴候' ? 'text-rose-700' : ''}>{s.text}</span>
                     </div>
                   ))
                 }
@@ -1028,7 +776,7 @@ export default function VertigoQuestionnaireApp() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className={`text-[10px] font-bold tracking-wider mb-0.5 ${isDangerSign ? 'text-rose-700' : 'text-amber-700'}`}>
-                          {qid}{q.karteLabel ? ` ・ ${q.karteLabel}` : ''}
+                          {q.no || qid}{q.karteLabel ? ` ・ ${q.karteLabel}` : ''}
                         </div>
                         <div className="font-medium leading-relaxed">
                           {q.question}
@@ -1055,7 +803,7 @@ export default function VertigoQuestionnaireApp() {
                           })}
                         </div>
                       ) : (
-                        <div>{q.options.find(o => o.value === ans.value)?.label || ans.value}</div>
+                        <div>{answerLabel(q, ans)}</div>
                       )}
                     </PatientMessage>
                   ) : isCurrent ? (
@@ -1071,10 +819,31 @@ export default function VertigoQuestionnaireApp() {
                                 : 'border-amber-200 bg-white hover:border-amber-400 hover:bg-amber-50 hover:shadow-md'
                             } group`}
                           >
-                            <div className="font-medium text-stone-800 group-hover:text-amber-700 transition-colors">{opt.label}</div>
+                            <div className="font-medium text-stone-800 group-hover:text-amber-700 transition-colors">{opt.input === 'int' ? opt.label.replace('###', '〇') : opt.label}</div>
                             {opt.sublabel && <div className="text-xs text-stone-500 mt-0.5">{opt.sublabel}</div>}
                           </button>
-                        ))
+                        )).concat(pendingInt && pendingInt.qid === qid ? [
+                          <div key="int" className="max-w-[88%] bg-white rounded-2xl border-2 border-amber-400 p-3 shadow-sm">
+                            <div className="text-sm text-stone-600 mb-2">数字を入れてください</div>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number" inputMode="numeric" min="1" max="999" autoFocus
+                                value={pendingInt.num}
+                                onChange={(e) => setPendingInt({ ...pendingInt, num: e.target.value })}
+                                onKeyDown={(e) => { if (e.key === 'Enter') handleIntConfirm(); }}
+                                className="w-24 px-3 py-2 rounded-xl border-2 border-stone-200 focus:border-amber-400 outline-none text-lg text-right"
+                              />
+                              <span className="font-medium text-stone-800">{pendingInt.option.label.replace('###', '')}</span>
+                              <button
+                                onClick={handleIntConfirm}
+                                disabled={!intOk(pendingInt.num)}
+                                className={`ml-auto px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-1.5 ${intOk(pendingInt.num) ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' : 'bg-stone-200 text-stone-400 cursor-not-allowed'}`}
+                              >
+                                <Send className="w-3.5 h-3.5"/> 決定
+                              </button>
+                            </div>
+                          </div>
+                        ] : [])
                       ) : (
                         <>
                           <div className="bg-white rounded-2xl border-2 border-amber-200 p-3 max-w-[92%] shadow-sm">
